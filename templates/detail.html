@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>{{ url.url }}</h2>
+  <p>Email: <strong>{{ url.email }}</strong> &nbsp;|&nbsp;
+     Active: <strong>{{ "Yes" if url.is_active else "No" }}</strong> &nbsp;|&nbsp;
+     24h Uptime: <strong>{{ uptime.uptime_percentage }}%</strong>
+     ({{ uptime.successful_checks }}/{{ uptime.total_checks }} checks)
+  </p>
+  <a href="/" class="btn-small">← Back</a>
+</section>
+
+<section class="card">
+  <h2>Response Time (ms)</h2>
+  <canvas id="responseChart"></canvas>
+</section>
+
+<section class="card">
+  <h2>Up / Down Timeline</h2>
+  <canvas id="statusChart"></canvas>
+</section>
+
+<!-- Chart.js from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+async function loadCharts() {
+  const res = await fetch("/stats/history/{{ url.id }}");
+  const json = await res.json();
+  const points = json.data;
+
+  if (!points.length) {
+    document.getElementById("responseChart").parentElement.innerHTML +=
+      "<p>No data yet — wait for the scheduler to run.</p>";
+    return;
+  }
+
+  const labels = points.map(p =>
+    new Date(p.timestamp).toLocaleTimeString()
+  );
+  const responseTimes = points.map(p => p.response_time_ms ?? 0);
+  const statusValues = points.map(p => p.is_up ? 1 : 0);
+
+  // Response time line chart
+  new Chart(document.getElementById("responseChart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Response Time (ms)",
+        data: responseTimes,
+        borderColor: "#2563eb",
+        backgroundColor: "rgba(37,99,235,0.08)",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: "top" } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  // Up/down bar chart
+  new Chart(document.getElementById("statusChart"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Status (1=Up, 0=Down)",
+        data: statusValues,
+        backgroundColor: statusValues.map(v =>
+          v === 1 ? "rgba(34,197,94,0.7)" : "rgba(239,68,68,0.7)"
+        ),
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: "top" } },
+      scales: { y: { min: 0, max: 1, ticks: { stepSize: 1 } } }
+    }
+  });
+}
+
+loadCharts();
+setInterval(loadCharts, 30000); // auto-refresh every 30s
+</script>
+{% endblock %}

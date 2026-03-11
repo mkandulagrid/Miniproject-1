@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>Add a Website to Monitor</h2>
+  <form method="post" action="/register">
+    <div class="form-row">
+      <label>Website URL
+        <input type="url" name="url" placeholder="https://example.com" required />
+      </label>
+      <label>Alert Email
+        <input type="email" name="email" placeholder="you@example.com" required />
+      </label>
+      <button type="submit">Start Monitoring</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Monitored Websites</h2>
+  {% if urls %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>URL</th><th>Email</th><th>Active</th><th>Since</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in urls %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td><a href="{{ u.url }}" target="_blank">{{ u.url }}</a></td>
+        <td>{{ u.email }}</td>
+        <td>{{ "✅" if u.is_active else "⏸" }}</td>
+        <td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+        <td><a class="btn-small" href="/detail/{{ u.id }}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No websites registered yet. Add one above!</p>
+  {% endif %}
+</section>
+
+{% endblock %}
